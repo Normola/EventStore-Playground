@@ -48,6 +48,8 @@ builder.Services.AddSingleton(_ => Playground.CreateKurrentDbClient());
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(Playground.PostgresConnectionString));
 builder.Services.AddSingleton(sp => new CartEventStore(sp.GetRequiredService<KurrentDBClient>()));
 builder.Services.AddSingleton(sp => new CartCommandHandler(sp.GetRequiredService<CartEventStore>()));
+builder.Services.AddSingleton(sp => new ProjectionRunner(
+    sp.GetRequiredService<KurrentDBClient>(), sp.GetRequiredService<NpgsqlDataSource>(), new CartSummaryProjection()));
 builder.Services.AddHostedService<CartSummaryProjectionService>();
 
 var app = builder.Build();
@@ -116,6 +118,15 @@ app.MapGet("/carts/{id:guid}/events", async (Guid id, KurrentDBClient kurrent) =
 
 await app.StartAsync();
 Console.WriteLine($"  Cart API listening on {BaseUrl}");
+
+// If other lessons wrote events since cart_summary last ran, the projection has a backlog to
+// work through first. Until it has, reads lag far behind writes. A real service would report
+// "not ready" from a health check until this point, so the load balancer sends it no traffic.
+var projection = app.Services.GetRequiredService<ProjectionRunner>();
+var sw = Stopwatch.StartNew();
+Console.Write("  Waiting for cart_summary to catch up with $ce-cart...");
+await projection.WaitUntilIdleAsync(TimeSpan.FromMinutes(5));
+Console.WriteLine($" done in {sw.Elapsed.TotalSeconds:0.0} s ({projection.EventsProcessed:N0} events handled).");
 
 if (serve)
 {
@@ -326,11 +337,10 @@ record LineView(string Sku, string Name, decimal UnitPrice, int Quantity);
 record CartView(Guid CartId, string Status, int ItemCount, decimal Subtotal, string? DiscountCode, decimal Total, long Version, List<LineView> Lines);
 
 /// <summary>Keeps cart_summary up to date while the API runs (the read side, in the same process).</summary>
-sealed class CartSummaryProjectionService(KurrentDBClient kurrent, NpgsqlDataSource db) : BackgroundService
+sealed class CartSummaryProjectionService(ProjectionRunner runner) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var runner = new ProjectionRunner(kurrent, db, new CartSummaryProjection());
         await runner.EnsureSchemaAsync(stoppingToken);
         await runner.StartAsync(stoppingToken);
     }

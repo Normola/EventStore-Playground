@@ -29,6 +29,19 @@ if (-not (Test-WslcObject network $Network)) {
 function Start-PlaygroundContainer([string]$Key, [string[]]$RunArgs) {
     $c = $Containers[$Key]
     $status = Get-ContainerStatus $c.Name
+
+    # A container keeps the image it was created from. If the scripts now want a different
+    # one (say, after a version bump), replace the container. Data is in named volumes, so
+    # the new container picks it up.
+    $wanted = $RunArgs | Where-Object { $_ -in @($KurrentImage, $PostgresImage, $AdminerImage) } | Select-Object -First 1
+    $current = if ($status) { Get-ContainerImage $c.Name }
+    if ($status -and $wanted -and $current -ne $wanted) {
+        Write-Host "Replacing $($c.Name): it runs $current, the scripts want $wanted"
+        Invoke-WslcQuiet stop $c.Name | Out-Null
+        Invoke-Wslc remove $c.Name | Out-Null
+        $status = $null
+    }
+
     if ($status -eq 'running') {
         Write-Host "$($c.Name) is already running"
         return

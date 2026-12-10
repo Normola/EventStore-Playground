@@ -148,15 +148,22 @@ OrderPlaced ─▶ ReserveStock ─┬─ StockReserved ─▶ TakePayment ─�
   IPv4 only, and Npgsql tries IPv6 `::1` first, which adds about 2 s to every new connection.
 - **x64 and ARM64:** `infra/_common.ps1` reads the machine's native architecture from the registry
   (not `$env:PROCESSOR_ARCHITECTURE`, which is wrong for an emulated shell). It picks KurrentDB
-  `26.0.2` for that architecture from Kurrent's Docker Hub repository:
-  - x64: `kurrentplatform/kurrentdb:26.0.2-x64-10.0-noble`
-  - ARM64: `kurrentplatform/kurrentdb:26.0.2-experimental-arm64-10.0-noble` (Kurrent labels its ARM64 builds experimental)
+  `26.2.3` for that architecture from Kurrent's Docker Hub repository:
+  - x64: `kurrentplatform/kurrentdb:26.2.3-x64-10.0-noble`
+  - ARM64: `kurrentplatform/kurrentdb:26.2.3-experimental-arm64-10.0-noble` (Kurrent labels its ARM64 builds experimental)
 
   wslc can't emulate another architecture, so the wrong image fails with `exec format error`.
   Set `KURRENTDB_IMAGE` to override the choice. PostgreSQL and Adminer are multi-architecture
   images, and all the .NET code is architecture-neutral (AnyCPU).
 - **Containers gone?** If WSL shuts down, the containers can disappear while the data volumes
   remain. Run `./infra/up.ps1` again: it recreates the containers on the same data.
+- **Upgrading KurrentDB:** change `$KurrentVersion` in `infra/_common.ps1` and run `./infra/up.ps1`.
+  A container created from a different image is replaced; the data volumes are kept. Going back
+  to an older version on the same data isn't supported: use `./infra/down.ps1 -Purge` first.
+- **Licence:** none needed. From 26.2, a single node with no licence key gets Kurrent's free
+  Community licence: at startup it checks in with Kurrent's licensing service (Keygen), so the
+  machine needs internet access. `wslc logs cart-kurrentdb` lists the features it was granted.
+  Multi-node clusters need an Enterprise key.
 - **Why not notebooks?** Microsoft deprecated Polyglot Notebooks and .NET Interactive in 2026.
   .NET 10 file-based apps (`dotnet run file.cs`, with `#:package` and `#:project` directives)
   are the closest replacement.

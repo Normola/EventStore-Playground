@@ -25,7 +25,7 @@ $Architecture = Get-NativeArchitecture
 # the same server. Both tags come from Kurrent's Docker Hub repository and have the
 # same entrypoint, user, ports and volumes. ARM64 builds are labelled experimental by
 # Kurrent. Set KURRENTDB_IMAGE to use a different image.
-$KurrentVersion = '26.0.2'
+$KurrentVersion = '26.2.3'
 $KurrentImage = if ($env:KURRENTDB_IMAGE) {
     $env:KURRENTDB_IMAGE
 } else {
@@ -66,6 +66,12 @@ function Get-ContainerStatus([string]$Name) {
     $json = Invoke-WslcQuiet inspect --type container $Name
     if ($LASTEXITCODE -ne 0) { return $null }
     return (($json | Out-String | ConvertFrom-Json) | Select-Object -First 1).State.Status
+}
+
+function Get-ContainerImage([string]$Name) {
+    $json = Invoke-WslcQuiet inspect --type container $Name
+    if ($LASTEXITCODE -ne 0) { return $null }
+    return (($json | Out-String | ConvertFrom-Json) | Select-Object -First 1).Config.Image
 }
 
 # Runs wslc and fails on a non-zero exit. Returns stdout; stderr (e.g. image pull
