@@ -19,6 +19,8 @@ param(
 
 . "$PSScriptRoot/_common.ps1"
 
+Write-Host "Architecture $Architecture, KurrentDB image $KurrentImage"
+
 if (-not (Test-WslcObject network $Network)) {
     Write-Host "Creating network $Network"
     Invoke-Wslc network create $Network | Out-Null
@@ -36,16 +38,17 @@ function Start-PlaygroundContainer([string]$Key, [string[]]$RunArgs) {
         Invoke-Wslc start $c.Name | Out-Null
         return
     }
-    if ($c.Volume -and -not (Test-WslcObject volume $c.Volume)) {
-        Invoke-Wslc volume create $c.Volume | Out-Null
+    $mounts = @()
+    foreach ($v in $c.Volumes.GetEnumerator()) {
+        if (-not (Test-WslcObject volume $v.Key)) { Invoke-Wslc volume create $v.Key | Out-Null }
+        $mounts += '-v', "$($v.Key):$($v.Value)"
     }
     Write-Host "Creating $($c.Name)"
-    Invoke-Wslc run -d --name $c.Name --network $Network --network-alias $Key @RunArgs | Out-Null
+    Invoke-Wslc run -d --name $c.Name --network $Network --network-alias $Key @mounts @RunArgs | Out-Null
 }
 
 Start-PlaygroundContainer kurrentdb @(
     '-p', '2113:2113',
-    '-v', "$($Containers.kurrentdb.Volume):/var/lib/kurrentdb",
     $KurrentImage,
     '--insecure',                       # dev only: no TLS, no auth
     '--run-projections=All',            # enable the projection engine...
@@ -58,12 +61,11 @@ Start-PlaygroundContainer postgres @(
     '-e', 'POSTGRES_USER=cart',
     '-e', 'POSTGRES_PASSWORD=cart',
     '-e', 'POSTGRES_DB=cart_read',
-    '-v', "$($Containers.postgres.Volume):/var/lib/postgresql/data",
-    'postgres:17-alpine'
+    $PostgresImage
 )
 
 if ($WithAdminer) {
-    Start-PlaygroundContainer adminer @('-p', '8080:8080', '-e', 'ADMINER_DEFAULT_SERVER=postgres', 'adminer:latest')
+    Start-PlaygroundContainer adminer @('-p', '8080:8080', '-e', 'ADMINER_DEFAULT_SERVER=postgres', $AdminerImage)
 }
 
 # Wait until both stores accept connections.
@@ -78,7 +80,7 @@ while ((Get-Date) -lt $deadline -and -not ($kurrentReady -and $postgresReady)) {
         } catch { }
     }
     if (-not $postgresReady) {
-        wslc exec $Containers.postgres.Name pg_isready -U cart -d cart_read *> $null
+        Invoke-WslcQuiet exec $Containers.postgres.Name pg_isready -U cart -d cart_read | Out-Null
         $postgresReady = $LASTEXITCODE -eq 0
     }
     if (-not ($kurrentReady -and $postgresReady)) { Write-Host -NoNewline '.'; Start-Sleep -Seconds 2 }

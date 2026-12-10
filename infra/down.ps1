@@ -16,16 +16,18 @@ param([switch]$Purge)
 foreach ($c in $Containers.Values) {
     if (Get-ContainerStatus $c.Name) {
         Write-Host "Removing $($c.Name)"
-        wslc stop $c.Name *> $null
+        Invoke-WslcQuiet stop $c.Name | Out-Null
         Invoke-Wslc remove $c.Name | Out-Null
     }
 }
 
 if ($Purge) {
     foreach ($c in $Containers.Values) {
-        if ($c.Volume -and (Test-WslcObject volume $c.Volume)) {
-            Write-Host "Deleting volume $($c.Volume)"
-            Invoke-Wslc volume remove $c.Volume | Out-Null
+        foreach ($volume in @($c.Volumes.Keys)) {
+            if (Test-WslcObject volume $volume) {
+                Write-Host "Deleting volume $volume"
+                Invoke-Wslc volume remove $volume | Out-Null
+            }
         }
     }
     if (Test-WslcObject network $Network) {

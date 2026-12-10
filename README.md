@@ -8,8 +8,13 @@ Each lesson is a single runnable C# file: an annotated walkthrough you run, read
 
 ## Prerequisites
 
+Runs on x64 and ARM64 Windows.
+
 - .NET 10 SDK: `winget install Microsoft.DotNet.SDK.10`
 - WSL 3.x with `wslc`: check with `wslc version`
+- PowerShell 7 (`winget install Microsoft.PowerShell`) is recommended for the `infra/` scripts.
+  Windows PowerShell 5.1 works too, but blocks scripts by default; run them with
+  `powershell -ExecutionPolicy Bypass -File infra/up.ps1` (this affects that one run only).
 
 ## Quick start
 
@@ -96,9 +101,17 @@ OrderPlaced ─▶ ReserveStock ─┬─ StockReserved ─▶ TakePayment ─�
 
 - **Postgres host:** connection strings use `127.0.0.1`, not `localhost`. wslc publishes ports on
   IPv4 only, and Npgsql tries IPv6 `::1` first, which adds about 2 s to every new connection.
+- **x64 and ARM64:** `infra/_common.ps1` reads the machine's native architecture from the registry
+  (not `$env:PROCESSOR_ARCHITECTURE`, which is wrong for an emulated shell). It picks KurrentDB
+  `26.0.2` for that architecture from Kurrent's Docker Hub repository:
+  - x64: `kurrentplatform/kurrentdb:26.0.2-x64-10.0-noble`
+  - ARM64: `kurrentplatform/kurrentdb:26.0.2-experimental-arm64-10.0-noble` (Kurrent labels its ARM64 builds experimental)
 
-- **ARM64:** the official `docker.kurrent.io` image has no confirmed ARM64 build, so on ARM64
-  Windows `infra/_common.ps1` uses Kurrent's experimental ARM64 tag from Docker Hub.
+  wslc can't emulate another architecture, so the wrong image fails with `exec format error`.
+  Set `KURRENTDB_IMAGE` to override the choice. PostgreSQL and Adminer are multi-architecture
+  images, and all the .NET code is architecture-neutral (AnyCPU).
+- **Containers gone?** If WSL shuts down, the containers can disappear while the data volumes
+  remain. Run `./infra/up.ps1` again: it recreates the containers on the same data.
 - **Why not notebooks?** Microsoft deprecated Polyglot Notebooks and .NET Interactive in 2026.
   .NET 10 file-based apps (`dotnet run file.cs`, with `#:package` and `#:project` directives)
   are the closest replacement.
