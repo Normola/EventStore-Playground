@@ -67,6 +67,9 @@ Click an event to see its JSON data and metadata, for example the correlation ID
 | 05 | `lessons/05-rebuilding-read-models.cs` | Eventual consistency and read-your-writes, duplicate delivery, rebuilding from events, a new projection over old history |
 | 06 | `lessons/06-event-versioning.cs` | Tolerant reading and upcasting: renamed, reshaped and unknown events in one stream |
 | 07 | `lessons/07-checkout-process-manager.cs` | A checkout process manager: stock, payment, compensation, crash recovery, idempotency |
+| 08 | `lessons/08-idempotent-commands.cs` | Idempotent commands: command IDs, deterministic event IDs, KurrentDB's duplicate detection, concurrent retries |
+| 09 | `lessons/09-resilient-subscriptions.cs` | Resilient subscriptions: retry with backoff, parking poison events and replaying them, surviving a KurrentDB restart, out-of-order and missing events |
+| 10 | `lessons/10-slos-and-observability.cs` | SLOs and observability: metrics with `System.Diagnostics.Metrics`, SLIs, error budgets and burn rate under normal load and a bad day |
 
 Lessons 04–07 use data written by earlier lessons, so run them in order the first time.
 
@@ -76,12 +79,13 @@ Lessons 04–07 use data written by earlier lessons, so run them in order the fi
 infra/                                  wslc scripts (wslc has no compose support yet)
 src/ShoppingCart.Domain/                events, commands, Cart state, CartDecider (pure, no I/O)
   Ordering/                             order events and the CheckoutProcess state machine
-src/ShoppingCart.Infrastructure/        KurrentDB event store, serializer + upcasters, command handler
-  Projections/                          ProjectionRunner, checkpoints, cart_summary and product_activity
+src/ShoppingCart.Infrastructure/        KurrentDB event store, serializer + upcasters, command handler,
+                                        RetryPolicy, DeterministicId (UUID v5), Telemetry (meters)
+  Projections/                          ProjectionRunner, checkpoints, parked events, cart_summary and product_activity
   Ordering/                             order streams and the CheckoutProcessManager
   Demo/                                 product catalog and a shopping-session simulator
 tests/ShoppingCart.Domain.Tests/        Given/When/Then specs for the cart and the checkout process
-tests/ShoppingCart.Infrastructure.Tests/  serializer round-trips and upcasting
+tests/ShoppingCart.Infrastructure.Tests/  serializer round-trips, upcasting, IDs and retry policy
 lessons/                                runnable single-file walkthroughs
 ```
 
@@ -93,6 +97,8 @@ lessons/                                runnable single-file walkthroughs
 | `product_activity` | `ProductActivityProjection` | Per-product adds, removes, units bought and abandoned, gross revenue |
 | `discount_usage` | `DiscountUsageProjection` (in lesson 05) | Per-code applications, conversions, revenue |
 | `subscription_checkpoint` | `ProjectionRunner`, `CheckoutProcessManager` | How far each subscriber has read in `$ce-cart` |
+| `parked_event` | `ProjectionRunner` | Events a projection couldn't handle, with the error, waiting to be replayed (lesson 09) |
+| `event_type_count` | `EventTypeCountsProjection` (in lesson 09) | Events seen per type |
 
 Tables ending in `_open_line` or `_cart` are private working state of the projection that owns them.
 
@@ -124,6 +130,11 @@ OrderPlaced ─▶ ReserveStock ─┬─ StockReserved ─▶ TakePayment ─�
 
 ## Notes
 
+- **Idempotency:** pass a command ID to `CartCommandHandler.HandleAsync`. It goes into each event's
+  metadata and the event IDs are derived from it, so a retried command is detected and not applied twice.
+- **Metrics:** the `ShoppingCart` meter (`Telemetry.cs`) records command duration, projection lag,
+  retries, parked events and subscription restarts. Lesson 10 reads them with a `MeterListener`; in
+  a real service, add `.AddMeter("ShoppingCart")` to your OpenTelemetry setup.
 - **Postgres host:** connection strings use `127.0.0.1`, not `localhost`. wslc publishes ports on
   IPv4 only, and Npgsql tries IPv6 `::1` first, which adds about 2 s to every new connection.
 - **x64 and ARM64:** `infra/_common.ps1` reads the machine's native architecture from the registry
