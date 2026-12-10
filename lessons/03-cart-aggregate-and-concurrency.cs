@@ -31,7 +31,8 @@ var handler = new CartCommandHandler(store);
 Section("1. A shopping session, one command at a time");
 
 var cartId = Guid.NewGuid();
-Console.WriteLine($"  Stream: {CartEventStore.StreamName(cartId)}\n");
+Console.WriteLine($"  Stream: {CartEventStore.StreamName(cartId)}");
+Console.WriteLine($"  Watch it in the web UI: {Playground.StreamUrl(CartEventStore.StreamName(cartId))}\n");
 
 await Send(new OpenCart(cartId, CustomerId: Guid.NewGuid()));
 await Send(new AddItem(cartId, "MUG", "Coffee mug", 8.50m, 1));

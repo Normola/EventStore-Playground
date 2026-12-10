@@ -65,6 +65,7 @@ var stream = CartEventStore.StreamName(cartId);
 await kurrent.AppendToStreamAsync(stream, StreamState.NoStream,
     raw.Select(e => new EventData(Uuid.NewUuid(), e.Type, JsonSerializer.SerializeToUtf8Bytes(e.Data))));
 Console.WriteLine($"  Wrote {raw.Length} raw events to {stream}");
+Console.WriteLine($"  See them as stored, old names and all: {Playground.StreamUrl(stream)}");
 
 // ── 3. Raw vs upcast ────────────────────────────────────────────────────────
 Section("3. What's stored vs. what the domain receives");

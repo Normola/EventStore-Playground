@@ -118,8 +118,10 @@ Section("Summary");
 foreach (var (label, id) in new[] { ("happy", happyCart), ("no stock", noStockCart), ("declined", declinedCart), ("crash", crashCart) })
 {
     var state = CheckoutProcess.Fold((await orders.ReadAsync(id)).Events);
-    Console.WriteLine($"  {label,-9} {OrderStore.StreamName(id)}  {state.Step,-10} {state.Order?.Total,7:0.00}  {state.FailureReason}");
+    Console.WriteLine($"  {label,-9} {state.Step,-10} {state.Order?.Total,7:0.00}  {state.FailureReason}");
+    Console.WriteLine($"            {Playground.StreamUrl(OrderStore.StreamName(id))}");
 }
+Console.WriteLine($"\n  Every order's events together: {Playground.StreamUrl("$ce-order")}");
 Console.WriteLine($"\n  Stock now: {inventory}");
 Console.WriteLine($"  Charges:   {payments}");
 

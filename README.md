@@ -31,6 +31,31 @@ dotnet run lessons/01-in-memory-event-store.cs   # ...then 02, 03, and so on, in
 | PostgreSQL | localhost:5432          | `cart` / `cart`, database `cart_read`        |
 | Adminer    | http://localhost:8080   | Only with `-WithAdminer`; server name `postgres` |
 
+## Browsing streams in the web UI
+
+The UI that opens at http://localhost:2113 has no stream view of its own: its **Navigator** page
+only links to Kurrent Navigator, a separate desktop app. In the browser, streams are in the
+legacy admin UI:
+
+1. Open http://localhost:2113 and click **Legacy UI** in the left menu, or go straight to
+   http://localhost:2113/web/index.html#/streams.
+2. **Stream Browser** lists recently created and recently changed streams. Click one to open it.
+3. To open a specific stream, type its name in the box at the top right (it starts as `$all`)
+   and press Enter.
+
+Any stream can also be opened directly: `http://localhost:2113/web/index.html#/streams/<stream>`.
+Lessons 02–04, 06 and 07 print these links for the streams they write.
+
+| Stream | What's in it |
+|--------|--------------|
+| `cart-<id>` | One cart's events |
+| `$ce-cart` | Every cart's events (the stream the projections read) |
+| `order-<id>` | One order's checkout steps (lesson 07) |
+| `$ce-order` | Every order's events |
+| `$et-<EventType>` | Every event of one type, e.g. `$et-ItemAdded` |
+
+Click an event to see its JSON data and metadata, for example the correlation ID from lesson 02.
+
 ## Lessons
 
 | # | File | What it shows |

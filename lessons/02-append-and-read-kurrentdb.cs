@@ -126,12 +126,17 @@ Console.WriteLine("  A read model can subscribe to that one stream instead of fi
 
 Console.WriteLine($"""
 
-  Look at it in the UI: http://localhost:2113, then open stream {stream}
+  Look at them in the web UI (click an event to see its data and metadata):
+    this cart   {StreamUrl(stream)}
+    all carts   {StreamUrl("$ce-cart")}
 
 Next: dotnet run lessons/03-cart-aggregate-and-concurrency.cs
 """);
 
 // ── helpers ─────────────────────────────────────────────────────────────────
+
+// Opens a stream in the web UI's Stream Browser. (Lessons 03+ use Playground.StreamUrl.)
+static string StreamUrl(string stream) => $"http://localhost:2113/web/index.html#/streams/{stream}";
 
 static EventData Event(string type, object data, object? metadata = null, Uuid? id = null) =>
     new(id ?? Uuid.NewUuid(),

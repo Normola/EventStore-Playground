@@ -106,6 +106,7 @@ await using (var conn = await db.OpenConnectionAsync())
         Console.WriteLine($"    {l.Qty} × {l.Name,-18} {l.Price,7:0.00}");
     Console.WriteLine($"    {summary.Items} items, subtotal {summary.Subtotal:0.00}{(summary.Discount is null ? "" : $", code {summary.Discount}")}, total {summary.Total:0.00}");
     Console.WriteLine($"    status {summary.Status}, reflects stream revision {summary.Version}");
+    Console.WriteLine($"\n  The events this row was built from: {Playground.StreamUrl(CartEventStore.StreamName(cartId))}");
 }
 
 // ── 4. Restart ──────────────────────────────────────────────────────────────
@@ -128,9 +129,11 @@ foreach (var r in restarted)
 stop2.Cancel();
 await Task.WhenAll(running2);
 
-Console.WriteLine("""
+Console.WriteLine($"""
 
   Things to try:
+  • Browse $ce-cart, the stream the projections read, in the web UI. Its event numbers
+    are the checkpoints above: {Playground.StreamUrl("$ce-cart")}
   • Open Adminer (./infra/up.ps1 -WithAdminer, then http://localhost:8080) and browse the tables.
   • Run this lesson again: step 1 handles only what's new.
 
