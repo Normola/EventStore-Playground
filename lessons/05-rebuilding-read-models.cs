@@ -163,6 +163,7 @@ Console.WriteLine("""
 stop.Cancel();
 await Task.WhenAll([.. running, discountsRun]);
 
+Console.WriteLine($"\n{Playground.AdminerHint("discount_usage", "cart_summary")}");
 Console.WriteLine("\nNext: dotnet run lessons/06-event-versioning.cs");
 
 // ── helpers ─────────────────────────────────────────────────────────────────

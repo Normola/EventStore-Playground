@@ -173,7 +173,7 @@ Console.WriteLine($"    gap-aware, waiting:  {Describe(gapAware.State)}   (holdi
 await gapAware.FillGapsAsync();
 Console.WriteLine($"    after the timeout:   {Describe(gapAware.State)}   (re-read #3 onwards from KurrentDB)");
 
-Console.WriteLine("""
+Console.WriteLine($"""
 
   "revision <= version, skip it" handles duplicates, but treats a late event as a
   duplicate. A consumer that can see disorder must expect exactly version + 1:
@@ -182,6 +182,10 @@ Console.WriteLine("""
 
   CartSummaryProjection keeps the simple check on purpose: it reads $ce-cart, which
   is ordered, and it never sees events of unknown types, which would look like gaps.
+
+{Playground.AdminerHint("parked_event", "event_type_count", "subscription_checkpoint")}
+    (parked_event is empty after the replay above. To see rows in it, comment out the
+    replay in section 2 and run again.)
 
 Next: dotnet run lessons/10-slos-and-observability.cs
 """);

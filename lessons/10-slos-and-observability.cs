@@ -181,7 +181,7 @@ foreach (var s in slos)
     var (n, b) = (s.Measure(normal), s.Measure(bad));
     Console.WriteLine($"  {s.Name,-22} {n,12:P2} {BudgetUsed(s, n),12:P0}   {b,12:P2} {BudgetUsed(s, b),12:P0}   {GoneIn(BudgetUsed(s, b))}");
 }
-Console.WriteLine("""
+Console.WriteLine($"""
 
   The error budget is what the SLO allows to go wrong: 99% means 1% of events may
   be stale. "Budget used" is the observed bad fraction divided by that allowance;
@@ -200,6 +200,8 @@ Console.WriteLine("""
   Then build the SLIs as queries in Prometheus/Grafana or your vendor's SLO feature.
   For alerts that need no SLI maths, also watch: projection.parked > 0, and
   projection.restarts climbing.
+
+{Playground.AdminerHint("cart_summary")}
 
 That's the end of the lessons.
 """);

@@ -19,6 +19,32 @@ public static class Playground
     /// </summary>
     public static string StreamUrl(string stream) => $"{KurrentDbUiUrl}/web/index.html#/streams/{stream}";
 
+    /// <summary>Adminer, a database UI (started by <c>./infra/up.ps1 -WithAdminer</c>).</summary>
+    public const string AdminerUrl = "http://localhost:8080";
+
+    /// <summary>
+    /// What to type on Adminer's login page. Adminer has no account of its own: it signs in
+    /// to PostgreSQL with the credentials set in infra/up.ps1. The server is the container's
+    /// network alias, because Adminer connects from inside the container network.
+    /// </summary>
+    public const string AdminerLogin =
+        "System: PostgreSQL   Server: postgres   Username: cart   Password: cart   Database: cart_read";
+
+    /// <summary>
+    /// A link that opens <paramref name="table"/> in Adminer. The first time, Adminer shows
+    /// its login page with everything but the password filled in.
+    /// </summary>
+    public static string TableUrl(string table) =>
+        $"{AdminerUrl}/?pgsql=postgres&username=cart&db=cart_read&ns=public&select={table}";
+
+    /// <summary>A short, printable hint on browsing the read models in Adminer.</summary>
+    public static string AdminerHint(params string[] tables) =>
+        $"""
+          Browse the tables in Adminer (start it with ./infra/up.ps1 -WithAdminer):
+            login   {AdminerLogin}
+        {string.Concat(tables.Select(t => $"    {t,-23} {TableUrl(t)}\n"))}
+        """.TrimEnd();
+
     public static KurrentDBClient CreateKurrentDbClient(string? connectionString = null) =>
         new(KurrentDBClientSettings.Create(
             connectionString ?? Environment.GetEnvironmentVariable("KURRENTDB_CONNECTION") ?? KurrentDbConnectionString));

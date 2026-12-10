@@ -134,8 +134,9 @@ Console.WriteLine($"""
   Things to try:
   • Browse $ce-cart, the stream the projections read, in the web UI. Its event numbers
     are the checkpoints above: {Playground.StreamUrl("$ce-cart")}
-  • Open Adminer (./infra/up.ps1 -WithAdminer, then http://localhost:8080) and browse the tables.
   • Run this lesson again: step 1 handles only what's new.
+
+{Playground.AdminerHint("cart_summary", "cart_line", "product_activity", "subscription_checkpoint")}
 
 Next: dotnet run lessons/05-rebuilding-read-models.cs
 """);

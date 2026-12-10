@@ -29,7 +29,7 @@ dotnet run lessons/01-in-memory-event-store.cs   # ...then 02, 03, and so on, in
 |------------|-------------------------|----------------------------------------------|
 | KurrentDB  | http://localhost:2113   | Web UI for browsing streams. Insecure dev mode, no login |
 | PostgreSQL | localhost:5432          | `cart` / `cart`, database `cart_read`        |
-| Adminer    | http://localhost:8080   | Only with `-WithAdminer`; server name `postgres` |
+| Adminer    | http://localhost:8080   | Only with `-WithAdminer`. Log in with System `PostgreSQL`, Server `postgres`, Username `cart`, Password `cart`, Database `cart_read` |
 
 ## Browsing streams in the web UI
 
