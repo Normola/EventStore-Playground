@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShoppingCart.Domain/ShoppingCart.Domain.csproj" />
+    <Project Path="src/ShoppingCart.Infrastructure/ShoppingCart.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShoppingCart.Domain.Tests/ShoppingCart.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
