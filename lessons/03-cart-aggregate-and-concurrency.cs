@@ -122,6 +122,8 @@ Console.WriteLine("""
   expected revisions keep the stream consistent. What it can't do cheaply is
   answer questions across carts ("which products get abandoned?"). That's the
   read side, next in lesson 04.
+
+Next: dotnet run lessons/04-projections-to-postgres.cs
 """);
 
 // ── helpers ─────────────────────────────────────────────────────────────────

@@ -44,7 +44,7 @@ legacy admin UI:
    and press Enter.
 
 Any stream can also be opened directly: `http://localhost:2113/web/index.html#/streams/<stream>`.
-Lessons 02–04, 06 and 07 print these links for the streams they write.
+Most lessons print these links for the streams they write.
 
 | Stream | What's in it |
 |--------|--------------|
@@ -70,6 +70,10 @@ Click an event to see its JSON data and metadata, for example the correlation ID
 | 08 | `lessons/08-idempotent-commands.cs` | Idempotent commands: command IDs, deterministic event IDs, KurrentDB's duplicate detection, concurrent retries |
 | 09 | `lessons/09-resilient-subscriptions.cs` | Resilient subscriptions: retry with backoff, parking poison events and replaying them, surviving a KurrentDB restart, out-of-order and missing events |
 | 10 | `lessons/10-slos-and-observability.cs` | SLOs and observability: metrics with `System.Diagnostics.Metrics`, SLIs, error budgets and burn rate under normal load and a bad day |
+| 11 | `lessons/11-snapshots.cs` | Snapshots for long streams: a 5,000-event cart, snapshot streams with `$maxCount = 1`, schema versions, when not to bother |
+| 12 | `lessons/12-subscribe-to-all.cs` | Subscribing to `$all` with server-side stream and event-type filters, checkpoints, and how it compares with `$ce-cart` |
+| 13 | `lessons/13-persistent-subscriptions.cs` | Persistent subscriptions: competing consumers, round robin vs pinned, retry and parking, redelivery after a crash |
+| 14 | `lessons/14-minimal-api.cs` | A minimal API over everything: ETags, If-Match, Idempotency-Key, read-your-writes; `-- --serve` keeps it running |
 
 Lessons 04–07 use data written by earlier lessons, so run them in order the first time.
 
@@ -80,12 +84,13 @@ infra/                                  wslc scripts (wslc has no compose suppor
 src/ShoppingCart.Domain/                events, commands, Cart state, CartDecider (pure, no I/O)
   Ordering/                             order events and the CheckoutProcess state machine
 src/ShoppingCart.Infrastructure/        KurrentDB event store, serializer + upcasters, command handler,
-                                        RetryPolicy, DeterministicId (UUID v5), Telemetry (meters)
+                                        RetryPolicy, DeterministicId (UUID v5), Telemetry (meters),
+                                        CartSnapshotStore
   Projections/                          ProjectionRunner, checkpoints, parked events, cart_summary and product_activity
   Ordering/                             order streams and the CheckoutProcessManager
   Demo/                                 product catalog and a shopping-session simulator
 tests/ShoppingCart.Domain.Tests/        Given/When/Then specs for the cart and the checkout process
-tests/ShoppingCart.Infrastructure.Tests/  serializer round-trips, upcasting, IDs and retry policy
+tests/ShoppingCart.Infrastructure.Tests/  serializer round-trips, upcasting, IDs, retry policy, snapshots
 lessons/                                runnable single-file walkthroughs
 ```
 
@@ -132,6 +137,10 @@ OrderPlaced ─▶ ReserveStock ─┬─ StockReserved ─▶ TakePayment ─�
 
 - **Idempotency:** pass a command ID to `CartCommandHandler.HandleAsync`. It goes into each event's
   metadata and the event IDs are derived from it, so a retried command is detected and not applied twice.
+- **Snapshots:** off by default. Set `CartCommandHandler.Snapshots` (and `SnapshotEvery`) to load
+  from the latest snapshot in `cartsnapshot-<id>`. That category is not `cart`, so snapshots never
+  reach `$ce-cart` or the projections.
+- **Lesson 14's API** listens on `http://localhost:5080`.
 - **Metrics:** the `ShoppingCart` meter (`Telemetry.cs`) records command duration, projection lag,
   retries, parked events and subscription restarts. Lesson 10 reads them with a `MeterListener`; in
   a real service, add `.AddMeter("ShoppingCart")` to your OpenTelemetry setup.

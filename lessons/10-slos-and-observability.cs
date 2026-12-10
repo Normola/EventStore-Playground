@@ -203,7 +203,7 @@ Console.WriteLine($"""
 
 {Playground.AdminerHint("cart_summary")}
 
-That's the end of the lessons.
+Next: dotnet run lessons/11-snapshots.cs
 """);
 
 // ── helpers ─────────────────────────────────────────────────────────────────

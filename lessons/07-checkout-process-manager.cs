@@ -131,9 +131,7 @@ Console.WriteLine("""
   every compensation, in order. A projection could turn them into an "orders"
   screen exactly as lesson 04 did for carts.
 
-  That's the end of the planned lessons. Ideas for more: snapshots for long
-  streams, subscribing to $all with a filter instead of $ce-cart, persistent
-  subscriptions (competing consumers), or a minimal API on top of all this.
+Next: dotnet run lessons/08-idempotent-commands.cs
 """);
 
 // ── helpers ─────────────────────────────────────────────────────────────────

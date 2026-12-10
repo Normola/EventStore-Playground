@@ -28,9 +28,15 @@ public sealed class CartEventStore(KurrentDBClient client)
 
     public static string StreamName(Guid cartId) => $"{Category}-{cartId:N}";
 
-    public async Task<CartHistory> ReadAsync(Guid cartId, CancellationToken ct = default)
+    public Task<CartHistory> ReadAsync(Guid cartId, CancellationToken ct = default) => ReadAsync(cartId, 0, ct);
+
+    /// <summary>
+    /// Reads the events from <paramref name="fromRevision"/> on (used after a snapshot).
+    /// <see cref="CartHistory.Revision"/> is null when there are no events at or after it.
+    /// </summary>
+    public async Task<CartHistory> ReadAsync(Guid cartId, ulong fromRevision, CancellationToken ct = default)
     {
-        var result = client.ReadStreamAsync(Direction.Forwards, StreamName(cartId), StreamPosition.Start, cancellationToken: ct);
+        var result = client.ReadStreamAsync(Direction.Forwards, StreamName(cartId), new StreamPosition(fromRevision), cancellationToken: ct);
         if (await result.ReadState == ReadState.StreamNotFound)
             return CartHistory.Empty;
 

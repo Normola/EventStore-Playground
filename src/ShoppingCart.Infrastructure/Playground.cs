@@ -46,6 +46,13 @@ public static class Playground
         """.TrimEnd();
 
     public static KurrentDBClient CreateKurrentDbClient(string? connectionString = null) =>
-        new(KurrentDBClientSettings.Create(
-            connectionString ?? Environment.GetEnvironmentVariable("KURRENTDB_CONNECTION") ?? KurrentDbConnectionString));
+        new(Settings(connectionString));
+
+    /// <summary>The client for persistent subscriptions (server-side consumer groups), lesson 13.</summary>
+    public static KurrentDBPersistentSubscriptionsClient CreatePersistentSubscriptionsClient(string? connectionString = null) =>
+        new(Settings(connectionString));
+
+    private static KurrentDBClientSettings Settings(string? connectionString) =>
+        KurrentDBClientSettings.Create(
+            connectionString ?? Environment.GetEnvironmentVariable("KURRENTDB_CONNECTION") ?? KurrentDbConnectionString);
 }
