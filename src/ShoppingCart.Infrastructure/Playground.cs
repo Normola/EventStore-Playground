@@ -8,7 +8,7 @@ public static class Playground
     /// <summary>KurrentDB in insecure dev mode: no TLS, no authentication.</summary>
     public const string KurrentDbConnectionString = "kurrentdb://localhost:2113?tls=false";
 
-    public const string PostgresConnectionString = "Host=localhost;Port=5432;Username=cart;Password=cart;Database=cart_read";
+    public const string PostgresConnectionString = "Host=127.0.0.1;Port=5432;Username=cart;Password=cart;Database=cart_read";
 
     public static KurrentDBClient CreateKurrentDbClient(string? connectionString = null) =>
         new(KurrentDBClientSettings.Create(

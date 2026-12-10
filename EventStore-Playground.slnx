@@ -5,5 +5,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ShoppingCart.Domain.Tests/ShoppingCart.Domain.Tests.csproj" />
+    <Project Path="tests/ShoppingCart.Infrastructure.Tests/ShoppingCart.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

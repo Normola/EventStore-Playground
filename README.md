@@ -15,10 +15,8 @@ Each lesson is a single runnable C# file: an annotated walkthrough you run, read
 
 ```powershell
 ./infra/up.ps1                  # KurrentDB + PostgreSQL (add -WithAdminer for a DB UI)
-dotnet test                     # domain rules, no infrastructure needed
-dotnet run lessons/01-in-memory-event-store.cs
-dotnet run lessons/02-append-and-read-kurrentdb.cs
-dotnet run lessons/03-cart-aggregate-and-concurrency.cs
+dotnet test                     # domain rules and serialization, no infrastructure needed
+dotnet run lessons/01-in-memory-event-store.cs   # ...then 02, 03, and so on, in order
 ./infra/down.ps1                # stop (data kept);  -Purge to wipe everything
 ```
 
@@ -35,20 +33,38 @@ dotnet run lessons/03-cart-aggregate-and-concurrency.cs
 | 01 | `lessons/01-in-memory-event-store.cs` | Event sourcing with no database: streams, fold, decide, optimistic concurrency |
 | 02 | `lessons/02-append-and-read-kurrentdb.cs` | The raw KurrentDB client: append, read, expected revision, metadata, `$ce-cart` |
 | 03 | `lessons/03-cart-aggregate-and-concurrency.cs` | The write side end to end: command handler, rejections, conflicts and retries |
-| 04 | *planned* | Projections: subscribe to `$ce-cart`, build read models in PostgreSQL |
-| 05 | *planned* | Rebuilding read models from scratch; eventual consistency |
-| 06 | *planned* | Event versioning and upcasting |
-| 07 | *planned* | Checkout process manager: reserve stock, take payment, compensate |
+| 04 | `lessons/04-projections-to-postgres.cs` | The read side: projections subscribe to `$ce-cart` and keep PostgreSQL tables current; checkpoints and resuming |
+| 05 | `lessons/05-rebuilding-read-models.cs` | Eventual consistency and read-your-writes, duplicate delivery, rebuilding from events, a new projection over old history |
+| 06 | `lessons/06-event-versioning.cs` | Tolerant reading and upcasting: renamed, reshaped and unknown events in one stream |
+| 07 | `lessons/07-checkout-process-manager.cs` | A checkout process manager: stock, payment, compensation, crash recovery, idempotency |
+
+Lessons 04–07 use data written by earlier lessons, so run them in order the first time.
 
 ## Layout
 
 ```
-infra/                          wslc scripts (wslc has no compose support yet)
-src/ShoppingCart.Domain/        events, commands, Cart state, CartDecider (pure, no I/O)
-src/ShoppingCart.Infrastructure/  KurrentDB event store, serializer, command handler
-tests/ShoppingCart.Domain.Tests/  Given(events) / When(command) / Then(events) specs
-lessons/                        runnable single-file walkthroughs
+infra/                                  wslc scripts (wslc has no compose support yet)
+src/ShoppingCart.Domain/                events, commands, Cart state, CartDecider (pure, no I/O)
+  Ordering/                             order events and the CheckoutProcess state machine
+src/ShoppingCart.Infrastructure/        KurrentDB event store, serializer + upcasters, command handler
+  Projections/                          ProjectionRunner, checkpoints, cart_summary and product_activity
+  Ordering/                             order streams and the CheckoutProcessManager
+  Demo/                                 product catalog and a shopping-session simulator
+tests/ShoppingCart.Domain.Tests/        Given/When/Then specs for the cart and the checkout process
+tests/ShoppingCart.Infrastructure.Tests/  serializer round-trips and upcasting
+lessons/                                runnable single-file walkthroughs
 ```
+
+## Read models (PostgreSQL)
+
+| Table | Built by | Contents |
+|-------|----------|----------|
+| `cart_summary`, `cart_line` | `CartSummaryProjection` | One row per cart with totals and status, plus its lines. `version` = stream revision reflected |
+| `product_activity` | `ProductActivityProjection` | Per-product adds, removes, units bought and abandoned, gross revenue |
+| `discount_usage` | `DiscountUsageProjection` (in lesson 05) | Per-code applications, conversions, revenue |
+| `subscription_checkpoint` | `ProjectionRunner`, `CheckoutProcessManager` | How far each subscriber has read in `$ce-cart` |
+
+Tables ending in `_open_line` or `_cart` are private working state of the projection that owns them.
 
 ## The domain
 
@@ -68,7 +84,18 @@ The rules live in `CartDecider` as two pure functions: `Decide(command, state) �
 `Evolve(state, event) → state`. Each cart is a KurrentDB stream named `cart-<id>`, so the
 `$by_category` projection gathers every cart's events into `$ce-cart`.
 
+**Checkout** (lesson 07) continues in a separate `order-<id>` stream, where the order ID is the cart ID:
+
+```
+OrderPlaced ─▶ ReserveStock ─┬─ StockReserved ─▶ TakePayment ─┬─ PaymentTaken ─▶ OrderConfirmed
+                             │                                └─ PaymentFailed ─▶ StockReleased ─▶ OrderCancelled
+                             └─ StockReservationFailed ─▶ OrderCancelled
+```
+
 ## Notes
+
+- **Postgres host:** connection strings use `127.0.0.1`, not `localhost`. wslc publishes ports on
+  IPv4 only, and Npgsql tries IPv6 `::1` first, which adds about 2 s to every new connection.
 
 - **ARM64:** the official `docker.kurrent.io` image has no confirmed ARM64 build, so on ARM64
   Windows `infra/_common.ps1` uses Kurrent's experimental ARM64 tag from Docker Hub.

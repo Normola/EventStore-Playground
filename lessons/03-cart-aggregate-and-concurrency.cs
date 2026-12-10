@@ -79,7 +79,7 @@ catch (WrongExpectedVersionException ex)
 // Adding filters doesn't depend on whether the grinder is there, so the right
 // response is to re-read and decide again. HandleWithRetryAsync does exactly that.
 var retried = await handler.HandleWithRetryAsync(bCommand);
-Console.WriteLine($"  Tab B retries with fresh state → {Names(retried)}: ok");
+Console.WriteLine($"  Tab B retries with fresh state → {Names(retried.Events)}: ok");
 
 await ShowCart(cartId);
 
@@ -129,7 +129,7 @@ async Task Send(ICartCommand command)
 {
     try
     {
-        var events = await handler.HandleAsync(command);
+        var events = (await handler.HandleAsync(command)).Events;
         Console.WriteLine($"  {Label(command),-34} ✓ {(events.Count == 0 ? "(no change, nothing written)" : Names(events))}");
     }
     catch (CartRuleViolation ex)
