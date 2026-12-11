@@ -33,18 +33,15 @@ dotnet run lessons/01-in-memory-event-store.cs   # ...then 02, 03, and so on, in
 
 ## Browsing streams in the web UI
 
-The UI that opens at http://localhost:2113 has no stream view of its own: its **Navigator** page
-only links to Kurrent Navigator, a separate desktop app. In the browser, streams are in the
-legacy admin UI:
-
-1. Open http://localhost:2113 and click **Legacy UI** in the left menu, or go straight to
-   http://localhost:2113/web/index.html#/streams.
+1. Open http://localhost:2113 and click **Streams** in the left menu, or go straight to
+   http://localhost:2113/ui/streams.
 2. **Stream Browser** lists recently created and recently changed streams. Click one to open it.
-3. To open a specific stream, type its name in the box at the top right (it starts as `$all`)
-   and press Enter.
+3. To open a specific stream, type its name in **Go to stream**. Tick **Show system streams** to
+   see streams starting with `$`, such as `$ce-cart`.
 
-Any stream can also be opened directly: `http://localhost:2113/web/index.html#/streams/<stream>`.
-Most lessons print these links for the streams they write.
+Any stream can also be opened directly: `http://localhost:2113/ui/streams/<stream>`.
+Most lessons print these links for the streams they write. (KurrentDB 26.1 and earlier had the
+Stream Browser in a legacy UI at `/web/index.html#/streams/…`; 26.2 removed it.)
 
 | Stream | What's in it |
 |--------|--------------|

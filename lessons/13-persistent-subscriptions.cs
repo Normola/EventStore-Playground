@@ -35,7 +35,7 @@ var store = new CartEventStore(kurrent);
 var handler = new CartCommandHandler(store);
 
 Console.WriteLine($"""
-  Consumer groups in the web UI: {Playground.KurrentDbUiUrl}/web/index.html#/subscriptions
+  Consumer groups in the web UI: {Playground.KurrentDbUiUrl}/ui/persistent-subscriptions
 """);
 
 // ── 1. Round robin ──────────────────────────────────────────────────────────
@@ -172,14 +172,12 @@ Console.WriteLine("""
   good for              read models, process managers  emails, webhooks, other work
 
   Groups are created once (here, at the start of each section) and live on until
-  deleted. The UI's "Competing Consumers" page shows each group's progress,
-  in-flight and parked messages.
+  deleted. This lesson leaves its groups in place so you can look at them: the
+  UI's Persistent Subscriptions page shows each group's progress, in-flight and
+  parked messages. Deleting a group also deletes its parked stream.
 
 Next: dotnet run lessons/14-minimal-api.cs
 """);
-
-foreach (var g in new[] { "lesson13-round-robin", "lesson13-pinned", parkGroup, crashGroup })
-    await DeleteGroupAsync(g);
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 

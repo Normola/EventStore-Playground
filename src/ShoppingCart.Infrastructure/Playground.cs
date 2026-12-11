@@ -14,10 +14,11 @@ public static class Playground
     public const string KurrentDbUiUrl = "http://localhost:2113";
 
     /// <summary>
-    /// A link that opens <paramref name="stream"/> in the web UI's Stream Browser (in the
-    /// legacy admin UI: the new UI has no stream view of its own).
+    /// A link that opens <paramref name="stream"/> in the web UI's Stream Browser.
+    /// (Up to KurrentDB 26.1 this was in the legacy UI, at /web/index.html#/streams/…;
+    /// 26.2 removed that UI.)
     /// </summary>
-    public static string StreamUrl(string stream) => $"{KurrentDbUiUrl}/web/index.html#/streams/{stream}";
+    public static string StreamUrl(string stream) => $"{KurrentDbUiUrl}/ui/streams/{stream}";
 
     /// <summary>Adminer, a database UI (started by <c>./infra/up.ps1 -WithAdminer</c>).</summary>
     public const string AdminerUrl = "http://localhost:8080";

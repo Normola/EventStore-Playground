@@ -136,7 +136,7 @@ Next: dotnet run lessons/03-cart-aggregate-and-concurrency.cs
 // ── helpers ─────────────────────────────────────────────────────────────────
 
 // Opens a stream in the web UI's Stream Browser. (Lessons 03+ use Playground.StreamUrl.)
-static string StreamUrl(string stream) => $"http://localhost:2113/web/index.html#/streams/{stream}";
+static string StreamUrl(string stream) => $"http://localhost:2113/ui/streams/{stream}";
 
 static EventData Event(string type, object data, object? metadata = null, Uuid? id = null) =>
     new(id ?? Uuid.NewUuid(),

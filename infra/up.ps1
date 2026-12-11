@@ -66,7 +66,7 @@ Start-PlaygroundContainer kurrentdb @(
     '--insecure',                       # dev only: no TLS, no auth
     '--run-projections=All',            # enable the projection engine...
     '--start-standard-projections=true',# ...and start $by_category, $by_event_type, etc.
-    '--enable-atom-pub-over-http'       # lets the web UI browse streams
+    '--enable-atom-pub-over-http'       # the AtomPub HTTP API for streams (the pre-26.2 UI needed it)
 )
 
 Start-PlaygroundContainer postgres @(
